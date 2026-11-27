@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniverseChat · 任意 AI API</title>
+<script>
+/* 提前设置主题，避免闪白 */
+(function(){
+  try{
+    var s = JSON.parse(localStorage.getItem('wl.settings') || '{}');
+    var t = s.theme || 'auto';
+    var eff = t === 'auto'
+      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : t;
+    document.documentElement.dataset.theme = eff;
+  }catch(e){ document.documentElement.dataset.theme = 'dark'; }
+})();
+</script>
+<style>
+  /* ========== 主题变量 ========== */
+  :root, :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0f1115; --panel:#151922; --panel2:#1b2130; --panel3:#222a3d;
+    --border:#2a3246; --border-hover:#3c4763;
+    --text:#e7eaf0; --muted:#8b94a9; --dim:#5d667c; --placeholder:#5d667c;
+    --accent:#4f8cff; --accent-hover:#6ba1ff; --focus:#3d5f9e;
+    --ok:#3dd68c; --danger:#ff6b6b; --danger-text:#ff8d97; --danger-soft:#3a2530;
+    --err-bg:#2a1a20; --err-border:#6b3240; --err-text:#ffb3bc;
+    --user-bubble:#2b4a86; --user-text:#eaf1ff;
+    --ai-avatar:linear-gradient(135deg,#4f8cff,#9b6bff);
+    --btn-grad:var(--accent);
+    --btn-off-bg:#2b3448; --btn-off-text:#6b7490;
+    --code-bg:#10141d; --pre-bg:#0b0e14; --pre-text:#d7e0f0;
+    --soft-bg:#141a28; --soft-border:#2c3854; --soft-text:#9aa7c7;
+    --row-alt:#171c28;
+    --fade:var(--bg);
+    --scroll-thumb:#2b3348; --scroll-hover:#3a4563;
+    --hero-glow:rgba(79,140,255,.35);
+    --radius:12px;
+  }
+  :root[data-theme="light"]{
+    color-scheme:light;
+    --bg:#f4f6fa; --panel:#ffffff; --panel2:#f0f2f7; --panel3:#e6eaf2;
+    --border:#d8dee9; --border-hover:#b9c2d4;
+    --text:#1c2333; --muted:#5f6b80; --dim:#8a93a8; --placeholder:#8a93a8;
+    --accent:#2f6fed; --accent-hover:#4a83f5; --focus:#2f6fed;
+    --ok:#18a058; --danger:#d93025; --danger-text:#c5221f; --danger-soft:#fdecea;
+    --err-bg:#fdecea; --err-border:#f2b8b5; --err-text:#a50e0e;
+    --user-bubble:#2f6fed; --user-text:#ffffff;
+    --ai-avatar:linear-gradient(135deg,#2f6fed,#8b5cf6);
+    --btn-grad:var(--accent);
+    --btn-off-bg:#dfe4ee; --btn-off-text:#97a1b5;
+    --code-bg:#eef1f7; --pre-bg:#f7f9fc; --pre-text:#1c2333;
+    --soft-bg:#eef3fd; --soft-border:#c9d8f5; --soft-text:#4a5568;
+    --row-alt:#f0f3f9;
+    --fade:var(--bg);
+    --scroll-thumb:#c9d0dd; --scroll-hover:#aab4c6;
+    --hero-glow:rgba(47,111,237,.25);
+  }
+  :root[data-theme="colorful"]{
+    color-scheme:dark;
+    --bg:#0f2a52; --panel:rgba(30,18,66,.72); --panel2:rgba(255,255,255,.09); --panel3:rgba(255,255,255,.15);
+    --border:rgba(255,255,255,.18); --border-hover:rgba(255,255,255,.34);
+    --text:#f4efff; --muted:#c3b6ef; --dim:#9c8fd4; --placeholder:#9c8fd4;
+    --accent:#ff6ec4; --accent-hover:#ff8ad4; --focus:#ff6ec4;
+    --ok:#3dd68c; --danger:#ff6b6b; --danger-text:#ff9d9d; --danger-soft:rgba(255,107,107,.16);
+    --err-bg:rgba(255,80,100,.16); --err-border:rgba(255,120,140,.45); --err-text:#ffb3c0;
+    --user-bubble:linear-gradient(135deg,#ff6ec4,#8b5cf6); --user-text:#ffffff;
+    --ai-avatar:linear-gradient(135deg,#38bdf8,#a78bfa,#ff6ec4);
+    --btn-grad:linear-gradient(90deg,#ff6ec4,#8b5cf6,#38bdf8);
+    --btn-off-bg:rgba(255,255,255,.14); --btn-off-text:rgba(255,255,255,.45);
+    --code-bg:rgba(0,0,0,.35); --pre-bg:rgba(10,5,30,.72); --pre-text:#ece6ff;
+    --soft-bg:rgba(255,255,255,.08); --soft-border:rgba(167,139,250,.45); --soft-text:#cfc4f5;
+    --row-alt:rgba(255,255,255,.06);
+    --fade:#0f2a52;
+    --scroll-thumb:rgba(255,255,255,.25); --scroll-hover:rgba(255,255,255,.4);
+    --hero-glow:rgba(255,110,196,.4);
+  }
+  :root[data-theme="colorful"] body{
+    background:linear-gradient(180deg,#1b0f3b 0%,#3b1155 40%,#12304d 72%,#0f2a52 100%) fixed;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    overflow:hidden;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  textarea,input,select{font-family:inherit;color:var(--text)}
+  .svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+
+  .app{display:flex;height:100vh}
+
+  /* ========== 侧边栏 ========== */
+  .sidebar{
+    width:252px;min-width:252px;background:var(--panel);
+    border-right:1px solid var(--border);
+    display:flex;flex-direction:column;
+    transition:width .2s ease,min-width .2s ease,border-right-width .2s ease;
+    overflow:hidden;
+  }
+  .app.side-collapsed .sidebar{width:0;min-width:0;border-right-width:0}
+  /* 菜单打开时放开裁剪，让右侧子菜单能伸到侧边栏外面 */
+  .sidebar:has(.user-menu:not([hidden])){overflow:visible}
+  .side-toggle{
+    width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+    border-radius:8px;color:var(--muted);transition:.15s;flex-shrink:0;
+  }
+  .side-toggle:hover{background:var(--panel2);color:var(--text)}
+  .side-toggle svg{width:17px;height:17px}
+  .side-head{padding:14px 14px 8px}
+  .brand{display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:700;margin-bottom:14px;padding:2px 4px}
+  .brand-logo{
+    width:26px;height:26px;border-radius:8px;background:var(--btn-grad);
+    display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;
+  }
+  .brand-logo svg{width:15px;height:15px}
+  .new-chat{
+    width:100%;padding:10px;border-radius:var(--radius);
+    background:var(--btn-grad);color:#fff;font-size:14px;font-weight:600;
+    transition:filter .15s;
+  }
+  .new-chat:hover{filter:brightness(1.12)}
+  .search-box{
+    margin-top:10px;display:flex;align-items:center;gap:7px;
+    background:var(--panel2);border:1px solid var(--border);border-radius:9px;
+    padding:7px 10px;transition:border-color .15s;
+  }
+  .search-box:focus-within{border-color:var(--focus)}
+  .search-box svg{width:14px;height:14px;color:var(--muted);flex-shrink:0}
+  .search-box input{flex:1;min-width:0;border:none;outline:none;background:none;font-size:13px}
+  .search-box input::placeholder{color:var(--placeholder)}
+  .side-label{font-size:11.5px;color:var(--dim);padding:12px 18px 4px;letter-spacing:.4px}
+  .conv-list{flex:1;overflow-y:auto;padding:2px 8px 8px;display:flex;flex-direction:column;gap:3px}
+  .conv-item{
+    position:relative;display:flex;align-items:center;gap:6px;
+    padding:9px 10px;border-radius:9px;font-size:13.5px;color:var(--muted);
+    cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    transition:background .12s;
+  }
+  .conv-item:hover{background:var(--panel2);color:var(--text)}
+  .conv-item.active{background:var(--panel3);color:var(--text)}
+  .conv-item .title{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .conv-item .del{opacity:0;font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;color:var(--muted)}
+  .conv-item:hover .del{opacity:1}
+  .conv-item .del:hover{background:var(--danger-soft);color:var(--danger)}
+  .side-nav{padding:8px 10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
+  .nav-btn{
+    display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;
+    font-size:13.5px;color:var(--muted);transition:.12s;text-align:left;
+  }
+  .nav-btn svg{width:15px;height:15px;flex-shrink:0}
+  .nav-btn:hover{background:var(--panel2);color:var(--text)}
+  .side-user{
+    display:flex;align-items:center;gap:10px;padding:12px 16px;
+    border-top:1px solid var(--border);
+  }
+  .mini-ava{
+    width:32px;height:32px;border-radius:50%;overflow:hidden;flex-shrink:0;
+    box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--accent);
+  }
+  .side-user .uname{font-size:13.5px;font-weight:600}
+  .side-user .ustatus{font-size:11.5px;color:var(--dim);margin-left:auto}
+
+  /* ========== 主区域 ========== */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+  .topbar{
+    height:54px;min-height:54px;display:grid;
+    grid-template-columns:1fr auto 1fr;align-items:center;
+    padding:0 16px;border-bottom:1px solid var(--border);
+    background:var(--panel);
+  }
+  .status-side{display:flex;align-items:center;gap:8px;min-width:0}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+  .dot.ok{background:var(--ok)}
+  .dot.err{background:var(--danger)}
+  .status{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .model-pill{
+    display:flex;align-items:center;gap:8px;justify-self:center;
+    background:var(--panel2);border:1px solid var(--border);
+    padding:6px 16px;border-radius:999px;font-size:13px;color:var(--muted);
+    max-width:46vw;transition:.15s;
+  }
+  .model-pill:hover{border-color:var(--border-hover);color:var(--text)}
+  .model-pill svg{width:14px;height:14px;flex-shrink:0}
+  .model-pill .model-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top-actions{display:flex;align-items:center;gap:8px;justify-self:end}
+  .theme-btn{
+    display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+    background:var(--panel2);border:1px solid var(--border);
+    font-size:12.5px;color:var(--muted);transition:.15s;
+  }
+  .theme-btn:hover{border-color:var(--border-hover);color:var(--text)}
+  .theme-btn svg{width:14px;height:14px}
+  .gear{
+    width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+    border-radius:9px;color:var(--muted);transition:.15s;
+  }
+  .gear:hover{background:var(--panel2);color:var(--text)}
+  .gear svg{width:17px;height:17px}
+
+  /* ========== 聊天区 ========== */
+  .chat{flex:1;overflow-y:auto;padding:26px 0 12px}
+  .chat-inner{max-width:840px;margin:0 auto;padding:0 20px}
+
+  /* 欢迎页（参考 Qoder 首页布局） */
+  .empty{max-width:600px;margin:6vh auto 0;text-align:center;padding:0 20px}
+  .hero{position:relative;width:128px;height:128px;margin:0 auto 22px}
+  .hero-avatar{
+    width:128px;height:128px;border-radius:50%;overflow:hidden;
+    box-shadow:0 8px 40px var(--hero-glow);
+    animation:floaty 5s ease-in-out infinite;
+  }
+  .hero-ring{
+    position:absolute;inset:-12px;border-radius:50%;
+    border:2px dashed var(--border-hover);opacity:.6;
+    animation:spin 22s linear infinite;
+  }
+  .hero-ring2{
+    position:absolute;inset:-24px;border-radius:50%;
+    border:1.5px solid var(--accent);opacity:.25;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  /* 检测浏览器自动填充：填充时触发此动画 → JS 里监听 animationstart 清空 */
+  @keyframes wlSearchAutofill{from{opacity:.99}to{opacity:1}}
+  #searchInput:-webkit-autofill{-webkit-animation-name:wlSearchAutofill;animation-name:wlSearchAutofill}
+  .empty h1{font-size:30px;font-weight:800;margin-bottom:10px;letter-spacing:.5px}
+  .empty .sub{font-size:15px;color:var(--muted);line-height:1.7;margin-bottom:8px}
+  .empty .sub b{color:var(--accent);font-weight:600}
+  .empty .hint{font-size:12.5px;color:var(--dim);margin-bottom:26px}
+  .quick-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:18px 20px;text-align:left;
+  }
+  .quick-title{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px}
+  .quick-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    padding:7px 14px;border-radius:999px;background:var(--panel2);
+    border:1px solid var(--border);font-size:13px;color:var(--muted);transition:.15s;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
+  .tips{margin-top:14px;font-size:12px;color:var(--dim);line-height:1.9;text-align:left}
+
+  .msg{display:flex;gap:12px;margin-bottom:22px}
+  .avatar{
+    width:38px;height:38px;min-width:38px;border-radius:50%;overflow:hidden;
+    margin-top:2px;box-shadow:0 0 0 2px var(--panel);
+  }
+  .msg.user .avatar{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--user-bubble)}
+  .avatar .ava{display:block;width:100%;height:100%}
+  .msg .body{min-width:0;flex:1}
+  .msg .who{font-size:12.5px;color:var(--muted);margin-bottom:5px}
+  .bubble{
+    display:inline-block;max-width:100%;padding:11px 15px;border-radius:var(--radius);
+    font-size:14.5px;line-height:1.75;word-break:break-word;
+  }
+  .msg.user .bubble{background:var(--user-bubble);color:var(--user-text);white-space:pre-wrap}
+  .msg.assistant .bubble{background:var(--panel2);border:1px solid var(--border)}
+  .msg.assistant .bubble.err{border-color:var(--err-border);background:var(--err-bg);color:var(--err-text)}
+  .actions{margin-top:6px;display:flex;gap:8px;height:24px}
+  .act-btn{font-size:12px;color:var(--muted);padding:3px 9px;border-radius:7px;opacity:0;transition:.15s}
+  .msg:hover .act-btn{opacity:1}
+  .act-btn:hover{background:var(--panel3);color:var(--text)}
+  .reasoning{
+    font-size:13px;color:var(--soft-text);background:var(--soft-bg);
+    border:1px dashed var(--soft-border);border-radius:9px;
+    padding:8px 12px;margin-bottom:8px;white-space:pre-wrap;
+  }
+  .reasoning summary{cursor:pointer;color:var(--muted);user-select:none}
+
+  /* ========== Markdown ========== */
+  .md p{margin:.5em 0}
+  .md p:first-child{margin-top:0}.md p:last-child{margin-bottom:0}
+  .md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:.9em 0 .45em;line-height:1.35;font-weight:650}
+  .md h1{font-size:1.35em}.md h2{font-size:1.25em}.md h3{font-size:1.14em}
+  .md h4{font-size:1.06em}.md h5,.md h6{font-size:1em;color:var(--muted)}
+  .md ul,.md ol{margin:.45em 0;padding-left:1.7em}
+  .md li{margin:.25em 0}
+  .md li>ul,.md li>ol{margin:.15em 0}
+  .md code{
+    font-family:Consolas,"Cascadia Mono",Monaco,monospace;font-size:.9em;
+    background:var(--code-bg);border:1px solid var(--border);border-radius:6px;padding:.1em .4em;
+  }
+  .md pre{
+    position:relative;background:var(--pre-bg);border:1px solid var(--border);
+    border-radius:10px;margin:.7em 0;overflow:hidden;
+  }
+  .md pre code{display:block;padding:13px 15px;overflow-x:auto;font-size:13px;line-height:1.6;border:none;background:none;color:var(--pre-text)}
+  .md pre .lang{position:absolute;top:7px;right:12px;font-size:11px;color:var(--dim);text-transform:lowercase;pointer-events:none}
+  .md pre .copy{
+    position:absolute;top:5px;left:8px;font-size:11.5px;color:var(--muted);
+    background:var(--code-bg);border:1px solid var(--border);border-radius:7px;padding:3px 9px;
+    opacity:0;transition:.15s;
+  }
+  .md pre:hover .copy{opacity:1}
+  .md pre .copy:hover{color:var(--text);border-color:var(--border-hover)}
+  .md blockquote{
+    margin:.6em 0;padding:.35em 1em;border-left:3px solid var(--accent);
+    background:var(--soft-bg);border-radius:0 8px 8px 0;color:var(--soft-text);
+  }
+  .md a{color:var(--accent);text-decoration:none}
+  .md a:hover{text-decoration:underline}
+  .md hr{border:none;border-top:1px solid var(--border);margin:1.1em 0}
+  .md strong{font-weight:700}
+  .md table{border-collapse:collapse;margin:.7em 0;font-size:13.5px;display:block;overflow-x:auto}
+  .md th,.md td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+  .md th{background:var(--panel3);font-weight:600}
+  .md tr:nth-child(even) td{background:var(--row-alt)}
+  .cursor-blink::after{content:"▍";color:var(--accent);animation:blink 1s steps(2) infinite;margin-left:1px}
+  @keyframes blink{50%{opacity:0}}
+
+  /* ========== 输入区（参考截图：大圆角输入框 + 底栏按钮） ========== */
+  .input-area{padding:10px 20px 8px;background:linear-gradient(transparent,var(--fade) 30%)}
+  .input-box{
+    max-width:840px;margin:0 auto;background:var(--panel2);
+    border:1px solid var(--border);border-radius:18px;
+    padding:12px 14px 10px;transition:border-color .15s;
+  }
+  .input-box:focus-within{border-color:var(--focus)}
+  #input{
+    width:100%;resize:none;border:none;outline:none;background:none;
+    font-size:15px;line-height:1.6;max-height:180px;min-height:26px;padding:2px 4px;
+  }
+  #input::placeholder{color:var(--placeholder)}
+  .composer-bar{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .provider-chip{
+    display:flex;align-items:center;gap:6px;max-width:55%;
+    padding:6px 12px;border-radius:999px;background:var(--panel);
+    border:1px dashed var(--border);font-size:12.5px;color:var(--muted);
+    transition:.15s;overflow:hidden;
+  }
+  .provider-chip:hover{border-color:var(--accent);color:var(--text)}
+  .provider-chip .pc-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .composer-bar .spacer{flex:1}
+  .send-btn{
+    width:38px;height:38px;border-radius:50%;background:var(--btn-grad);
+    color:#fff;display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .send-btn svg{width:17px;height:17px}
+  .send-btn:hover{filter:brightness(1.12)}
+  .send-btn:disabled{background:var(--btn-off-bg);color:var(--btn-off-text);cursor:not-allowed;filter:none}
+  .stop-btn{
+    width:38px;height:38px;border-radius:50%;background:var(--danger-soft);
+    color:var(--danger-text);border:1.5px solid var(--err-border);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .stop-btn svg{width:13px;height:13px}
+  .status-bar{
+    max-width:840px;margin:7px auto 0;font-size:11.5px;color:var(--dim);
+    text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+
+  /* ========== 设置弹窗 ========== */
+  .mask{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;z-index:50;padding:20px;
+  }
+  .mask.show{display:flex}
+  .modal{
+    width:520px;max-width:100%;max-height:92vh;overflow-y:auto;
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px 24px;box-shadow:0 24px 70px rgba(0,0,0,.5);
+  }
+  .modal h2{font-size:17px;margin-bottom:4px}
+  .modal .sub{font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+  .field input,.field select,.field textarea{
+    width:100%;background:var(--panel2);border:1px solid var(--border);
+    border-radius:9px;padding:9px 11px;font-size:13.5px;outline:none;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--focus)}
+  .field textarea{resize:vertical;min-height:56px;line-height:1.6}
+  .field .row{display:flex;gap:10px}
+  .field .row>*{flex:1}
+  .hint{font-size:11.5px;color:var(--dim);margin-top:5px;line-height:1.65}
+  .adv{
+    border:1px dashed var(--border);border-radius:11px;
+    margin-bottom:13px;padding:0 13px;background:var(--panel2);
+  }
+  .adv summary{
+    cursor:pointer;list-style:none;font-size:13px;color:var(--muted);
+    padding:11px 0;user-select:none;display:flex;align-items:center;gap:7px;
+  }
+  .adv summary::-webkit-details-marker{display:none}
+  .adv summary::before{
+    content:'';width:0;height:0;border-left:5px solid currentColor;
+    border-top:4px solid transparent;border-bottom:4px solid transparent;
+    transition:transform .15s;flex:none;
+  }
+  .adv[open] summary::before{transform:rotate(90deg)}
+  .adv summary:hover{color:var(--text)}
+  .adv-body{padding-bottom:4px}
+  .adv[open]{padding-bottom:10px}
+  .key-wrap{position:relative}
+  .key-wrap input{padding-right:52px}
+  .key-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);padding:3px 7px;border-radius:6px}
+  .key-toggle:hover{background:var(--panel3);color:var(--text)}
+  .modal-actions{display:flex;gap:10px;margin-top:18px}
+  .btn-primary{flex:1;padding:10px;border-radius:10px;background:var(--btn-grad);color:#fff;font-size:14px;font-weight:600}
+  .btn-primary:hover{filter:brightness(1.12)}
+  .btn-ghost{padding:10px 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);font-size:14px;color:var(--muted)}
+  .btn-ghost:hover{color:var(--text);border-color:var(--border-hover)}
+  #testResult{font-size:12.5px;margin-top:10px;line-height:1.6;min-height:18px;word-break:break-all}
+  #testResult.ok{color:var(--ok)}#testResult.bad{color:var(--danger-text)}
+  .cors-note{
+    background:var(--soft-bg);border:1px solid var(--soft-border);border-radius:9px;
+    padding:10px 13px;font-size:12px;color:var(--soft-text);line-height:1.7;margin-top:4px;
+  }
+
+  /* ========== 用户菜单（仿豆包） ========== */
+  .sidebar{position:relative}
+  .side-user{cursor:pointer;transition:background .12s}
+  .side-user:hover{background:var(--panel2)}
+  .user-menu{
+    position:absolute;left:10px;right:10px;bottom:66px;z-index:60;
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;
+    padding:6px;box-shadow:0 16px 48px rgba(0,0,0,.35);
+  }
+  .user-menu[hidden]{display:none}
+  .um-item{
+    display:flex;align-items:center;gap:10px;width:100%;
+    padding:10px 12px;border-radius:9px;font-size:13.5px;color:var(--text);
+    transition:background .12s;position:relative;text-align:left;
+  }
+  .um-item:hover{background:var(--panel2)}
+  .um-item svg{width:16px;height:16px;flex-shrink:0;color:var(--muted)}
+  .um-item .chev{margin-left:auto;width:13px;height:13px;opacity:.55}
+  .um-sep{height:1px;background:var(--border);margin:5px 8px}
+  .um-foot{
+    display:flex;align-items:center;gap:10px;width:100%;
+    padding:9px 10px;border-radius:9px;transition:background .12s;text-align:left;
+  }
+  .um-foot:hover{background:var(--panel2)}
+  .um-foot .nick{font-size:13.5px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .um-foot .hint2{font-size:11.5px;color:var(--dim)}
+  .um-sub{
+    display:none;position:absolute;left:calc(100% + 6px);bottom:-8px;
+    min-width:158px;background:var(--panel);border:1px solid var(--border);
+    border-radius:12px;padding:6px;box-shadow:0 16px 48px rgba(0,0,0,.35);z-index:70;
+  }
+  .um-item.has-sub:hover .um-sub,.um-item.has-sub.open .um-sub{display:block}
+  .um-sub button{
+    display:flex;align-items:center;gap:9px;width:100%;
+    padding:9px 11px;border-radius:8px;font-size:13px;color:var(--text);text-align:left;
+  }
+  .um-sub button:hover{background:var(--panel2)}
+  .um-sub button svg{width:15px;height:15px;color:var(--muted)}
+  .um-sub button .ck{margin-left:auto;color:var(--accent);font-weight:700;font-size:13px;visibility:hidden}
+  .um-sub button.ck-on .ck{visibility:visible}
+
+  /* ========== 个人资料弹窗 ========== */
+  .pf-preview{display:flex;justify-content:center;padding:6px 0 16px}
+  .pf-ava{
+    width:84px;height:84px;border-radius:50%;overflow:hidden;display:block;
+    box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--accent);
+  }
+  .pf-ava .ava,.pf-ava svg{display:block;width:100%;height:100%}
+  .ava-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .ava-cell{
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:9px 4px 7px;border-radius:12px;border:2px solid transparent;
+    background:var(--panel2);transition:.15s;cursor:pointer;
+  }
+  .ava-cell:hover{border-color:var(--border-hover)}
+  .ava-cell.sel{border-color:var(--accent);background:var(--panel3)}
+  .ava-prev{width:52px;height:52px;border-radius:50%;overflow:hidden;display:block}
+  .ava-prev .ava,.ava-prev svg{display:block;width:100%;height:100%}
+  .ava-name{font-size:11.5px;color:var(--muted);line-height:1.2;text-align:center}
+  .ava-cell.sel .ava-name{color:var(--text)}
+
+  /* ========== 滚动条 ========== */
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:5px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--scroll-hover)}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  @media(max-width:760px){
+    .sidebar{position:absolute;z-index:20;height:100%;transform:translateX(-100%);transition:.2s}
+    .sidebar.open{transform:none}
+    /* 移动端用抽屉，忽略桌面端的收起状态 */
+    .app.side-collapsed .sidebar{width:252px;min-width:252px;border-right-width:1px}
+    .chat-inner{padding:0 12px}
+    .status{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 二次元头像 SVG 定义 ===== -->
+<svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="gAiBg" cx="50%" cy="38%" r="78%">
+      <stop offset="0" stop-color="#3b2f7a"/><stop offset=".6" stop-color="#241a55"/><stop offset="1" stop-color="#120c33"/>
+    </radialGradient>
+    <radialGradient id="gAiIris" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#a5f3fc"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#0369a1"/>
+    </radialGradient>
+    <radialGradient id="gUsBg" cx="50%" cy="35%" r="80%">
+      <stop offset="0" stop-color="#fff2d6"/><stop offset=".55" stop-color="#ffb98a"/><stop offset="1" stop-color="#f77e72"/>
+    </radialGradient>
+    <radialGradient id="gUsIris" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/>
+    </radialGradient>
+
+    <!-- AI 助手娘：银白长发 + 青色眼睛 + 全息光环 + 耳机 -->
+    <symbol id="av-ai" viewBox="0 0 100 100">
+      <clipPath id="cAi"><circle cx="50" cy="50" r="50"/></clipPath>
+      <g clip-path="url(#cAi)">
+        <rect width="100" height="100" fill="url(#gAiBg)"/>
+        <circle cx="18" cy="24" r="1.4" fill="#a5f3fc" opacity=".9"/>
+        <circle cx="84" cy="30" r="1" fill="#fff" opacity=".8"/>
+        <circle cx="78" cy="72" r="1.4" fill="#c4b5fd" opacity=".8"/>
+        <circle cx="16" cy="66" r="1" fill="#fff" opacity=".6"/>
+        <!-- 后发 -->
+        <path d="M50 6C27 6 17 26 17 48c0 16 3 30 7 44h52c4-14 7-28 7-44C83 26 73 6 50 6Z" fill="#d9e2f5"/>
+        <!-- 侧发 -->
+        <path d="M24 42c-3 14-3 30-1 44l10-4c-3-14-3-28-2-40Z" fill="#c7d3ee"/>
+        <path d="M76 42c3 14 3 30 1 44l-10-4c3-14 3-28 2-40Z" fill="#c7d3ee"/>
+        <!-- 连帽衫 -->
+        <path d="M18 100c2-16 12-24 30-26h4c18 2 28 10 30 26Z" fill="#eef2f9"/>
+        <path d="M36 76c8 8 20 8 28 0" stroke="#cbd5e1" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- 脸 -->
+        <ellipse cx="50" cy="54" rx="20.5" ry="22" fill="#ffe9dc"/>
+        <!-- 刘海（锯齿尖端） -->
+        <path d="M27 46C27 18 38 10 50 10s23 8 23 36l-5 4-5-14-5 16-5-14-3 15-3-15-5 14-5-16-5 14-5-12Z" fill="#e9eefb"/>
+        <!-- 眼睛 -->
+        <ellipse cx="41" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="41" cy="59.5" rx="5.2" ry="7" fill="url(#gAiIris)"/>
+        <circle cx="41" cy="60" r="2.4" fill="#0b1e3a"/>
+        <circle cx="39" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="43" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <ellipse cx="59" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="59" cy="59.5" rx="5.2" ry="7" fill="url(#gAiIris)"/>
+        <circle cx="59" cy="60" r="2.4" fill="#0b1e3a"/>
+        <circle cx="57" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="61" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <path d="M34.5 54.5Q41 50 47.5 54.5" stroke="#23304f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M52.5 54.5Q59 50 65.5 54.5" stroke="#23304f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <!-- 腮红、嘴、鼻 -->
+        <ellipse cx="35" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <ellipse cx="65" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <circle cx="50.5" cy="64.5" r=".8" fill="#f2b9a0"/>
+        <path d="M46.5 69q3.5 4 7 0" stroke="#d4676f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <!-- 光环 -->
+        <ellipse cx="50" cy="8.5" rx="16" ry="5" stroke="#67e8f9" stroke-width="6" fill="none" opacity=".3"/>
+        <ellipse cx="50" cy="8.5" rx="16" ry="5" stroke="#67e8f9" stroke-width="2.6" fill="none"/>
+        <!-- 头梁 + 耳机 -->
+        <path d="M24 48C26 24 36 14 50 14s24 10 26 34" stroke="#a5b4fc" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <rect x="13.5" y="47" width="13" height="17" rx="6" fill="#c7d2fe" stroke="#7c8cf8" stroke-width="1.5"/>
+        <circle cx="20" cy="55.5" r="3" fill="#818cf8"/>
+        <rect x="73.5" y="47" width="13" height="17" rx="6" fill="#c7d2fe" stroke="#7c8cf8" stroke-width="1.5"/>
+        <circle cx="80" cy="55.5" r="3" fill="#818cf8"/>
+      </g>
+    </symbol>
+
+    <!-- 用户娘：棕色双马尾 + 星星发夹 + 琥珀色眨眼 -->
+    <symbol id="av-us" viewBox="0 0 100 100">
+      <clipPath id="cUs"><circle cx="50" cy="50" r="50"/></clipPath>
+      <g clip-path="url(#cUs)">
+        <rect width="100" height="100" fill="url(#gUsBg)"/>
+        <circle cx="20" cy="26" r="1.4" fill="#fff7d6" opacity=".9"/>
+        <circle cx="82" cy="22" r="1" fill="#fff" opacity=".8"/>
+        <circle cx="80" cy="74" r="1.3" fill="#fff" opacity=".7"/>
+        <!-- 双马尾 -->
+        <ellipse cx="14" cy="56" rx="13" ry="18" fill="#8b5a2e" transform="rotate(-12 14 56)"/>
+        <ellipse cx="86" cy="56" rx="13" ry="18" fill="#8b5a2e" transform="rotate(12 86 56)"/>
+        <circle cx="22" cy="40" r="4" fill="#ff5d8f"/>
+        <circle cx="78" cy="40" r="4" fill="#ff5d8f"/>
+        <!-- 后发 -->
+        <path d="M50 6C27 6 17 26 17 48c0 14 3 26 6 40h54c3-14 6-26 6-40C83 26 73 6 50 6Z" fill="#9a632f"/>
+        <!-- 毛衣 -->
+        <path d="M18 100c2-16 12-24 30-26h4c18 2 28 10 30 26Z" fill="#fff6e5"/>
+        <path d="M36 76c8 7 20 7 28 0" stroke="#f3e2c4" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- 脸 -->
+        <ellipse cx="50" cy="54" rx="20.5" ry="22" fill="#ffe9dc"/>
+        <!-- 刘海 -->
+        <path d="M27 46C27 18 38 10 50 10s23 8 23 36l-5 4-5-14-5 16-5-14-3 15-3-15-5 14-5-16-5 14-5-12Z" fill="#a86c35"/>
+        <path d="M42 13c-5 8-8 18-8 30" stroke="#c98d52" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/>
+        <!-- 星星发夹 -->
+        <g transform="translate(67 30) scale(1.1)">
+          <path d="M0-5 1.5-1.6 5-1.5 2.3.9 3.2 4.5 0 2.4-3.2 4.5-2.3.9-5-1.5-1.5-1.6Z" fill="#ffd166" stroke="#f4a261" stroke-width="1"/>
+        </g>
+        <!-- 左眼眨眼（∩ 形） -->
+        <path d="M34.5 59Q41 53 47.5 59" stroke="#6b3f1a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M34.5 59l-3.5 1.5" stroke="#6b3f1a" stroke-width="2" stroke-linecap="round"/>
+        <!-- 右眼睁开 -->
+        <ellipse cx="59" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="59" cy="59.5" rx="5.2" ry="7" fill="url(#gUsIris)"/>
+        <circle cx="59" cy="60" r="2.4" fill="#4a2c10"/>
+        <circle cx="57" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="61" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <path d="M52.5 54.5Q59 50 65.5 54.5" stroke="#6b3f1a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <!-- 腮红、嘴 -->
+        <ellipse cx="35" cy="66" rx="4.5" ry="2.2" fill="#ff9d8a" opacity=".55"/>
+        <ellipse cx="65" cy="66" rx="4.5" ry="2.2" fill="#ff9d8a" opacity=".55"/>
+        <path d="M46 68q4 6 8 0Z" fill="#cf5b6e"/>
+      </g>
+    </symbol>
+
+    <!-- 预设2：黑长直 -->
+    <radialGradient id="gU2bg" cx="50%" cy="35%" r="80%">
+      <stop offset="0" stop-color="#ece7f5"/><stop offset=".55" stop-color="#c9bfe0"/><stop offset="1" stop-color="#9d8fbf"/>
+    </radialGradient>
+    <radialGradient id="gU2iris" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#fecaca"/><stop offset=".55" stop-color="#f87171"/><stop offset="1" stop-color="#b91c1c"/>
+    </radialGradient>
+    <symbol id="av-u2" viewBox="0 0 100 100">
+      <clipPath id="cU2"><circle cx="50" cy="50" r="50"/></clipPath>
+      <g clip-path="url(#cU2)">
+        <rect width="100" height="100" fill="url(#gU2bg)"/>
+        <circle cx="18" cy="24" r="1.3" fill="#fff" opacity=".85"/>
+        <circle cx="84" cy="30" r="1" fill="#e9d5ff" opacity=".8"/>
+        <path d="M50 6C27 6 17 26 17 48c0 16 4 32 8 50h50c4-18 8-34 8-50C83 26 73 6 50 6Z" fill="#33333d"/>
+        <path d="M24 42c-4 18-4 38-2 56l11-5c-3-16-3-34-2-48Z" fill="#2b2b34"/>
+        <path d="M76 42c4 18 4 38 2 56l-11-5c3-16 3-34 2-48Z" fill="#2b2b34"/>
+        <path d="M18 100c2-16 12-24 30-26h4c18 2 28 10 30 26Z" fill="#f3eef7"/>
+        <path d="M36 76c8 7 20 7 28 0" stroke="#e2d9ee" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="54" rx="20.5" ry="22" fill="#ffe9dc"/>
+        <path d="M27 46C27 18 38 10 50 10s23 8 23 36l-5 4-5-14-5 16-5-14-3 15-3-15-5 14-5-16-5 14-5-12Z" fill="#3a3a46"/>
+        <path d="M42 13c-5 8-8 18-8 30" stroke="#55556a" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/>
+        <circle cx="67" cy="30" r="4.5" fill="#fff" stroke="#e5d7ea"/>
+        <circle cx="67" cy="30" r="1.8" fill="#ffd166"/>
+        <ellipse cx="41" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="41" cy="59.5" rx="5.2" ry="7" fill="url(#gU2iris)"/>
+        <circle cx="41" cy="60" r="2.4" fill="#1a1a22"/>
+        <circle cx="39" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="43" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <ellipse cx="59" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="59" cy="59.5" rx="5.2" ry="7" fill="url(#gU2iris)"/>
+        <circle cx="59" cy="60" r="2.4" fill="#1a1a22"/>
+        <circle cx="57" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="61" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <path d="M34.5 54.5Q41 50 47.5 54.5" stroke="#2b2b33" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M52.5 54.5Q59 50 65.5 54.5" stroke="#2b2b33" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <ellipse cx="35" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <ellipse cx="65" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <circle cx="50.5" cy="64.5" r=".8" fill="#f2b9a0"/>
+        <path d="M46.5 69q3.5 4 7 0" stroke="#d4676f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </g>
+    </symbol>
+
+    <!-- 预设3：粉色卷发双马尾 -->
+    <radialGradient id="gU3bg" cx="50%" cy="35%" r="80%">
+      <stop offset="0" stop-color="#fff0f6"/><stop offset=".55" stop-color="#ffc2dd"/><stop offset="1" stop-color="#ff8fb1"/>
+    </radialGradient>
+    <radialGradient id="gU3iris" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#fce7f3"/><stop offset=".55" stop-color="#ec4899"/><stop offset="1" stop-color="#9d174d"/>
+    </radialGradient>
+    <symbol id="av-u3" viewBox="0 0 100 100">
+      <clipPath id="cU3"><circle cx="50" cy="50" r="50"/></clipPath>
+      <g clip-path="url(#cU3)">
+        <rect width="100" height="100" fill="url(#gU3bg)"/>
+        <circle cx="18" cy="24" r="1.3" fill="#fff" opacity=".9"/>
+        <circle cx="84" cy="30" r="1" fill="#fff" opacity=".75"/>
+        <ellipse cx="13" cy="54" rx="14" ry="17" fill="#f26d9a" transform="rotate(-14 13 54)"/>
+        <ellipse cx="11" cy="74" rx="9" ry="10" fill="#f26d9a" transform="rotate(-10 11 74)"/>
+        <ellipse cx="87" cy="54" rx="14" ry="17" fill="#f26d9a" transform="rotate(14 87 54)"/>
+        <ellipse cx="89" cy="74" rx="9" ry="10" fill="#f26d9a" transform="rotate(10 89 74)"/>
+        <path d="M50 6C27 6 17 26 17 48c0 16 3 30 7 44h52c4-14 7-28 7-44C83 26 73 6 50 6Z" fill="#f26d9a"/>
+        <circle cx="22" cy="40" r="4" fill="#fff"/>
+        <circle cx="78" cy="40" r="4" fill="#fff"/>
+        <path d="M24 42c-3 14-3 30-1 44l10-4c-3-14-3-28-2-40Z" fill="#e85f92"/>
+        <path d="M76 42c3 14 3 30 1 44l-10-4c3-14 3-28 2-40Z" fill="#e85f92"/>
+        <path d="M18 100c2-16 12-24 30-26h4c18 2 28 10 30 26Z" fill="#ffffff"/>
+        <path d="M36 76c8 7 20 7 28 0" stroke="#ffd7e5" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="54" rx="20.5" ry="22" fill="#ffe9dc"/>
+        <path d="M27 46C27 18 38 10 50 10s23 8 23 36l-5 4-5-14-5 16-5-14-3 15-3-15-5 14-5-16-5 14-5-12Z" fill="#f784ae"/>
+        <path d="M63 28l-8-5v10z" fill="#ff5d8f"/>
+        <path d="M69 28l8-5v10z" fill="#ff5d8f"/>
+        <circle cx="66" cy="28" r="2.5" fill="#e11d48"/>
+        <ellipse cx="41" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="41" cy="59.5" rx="5.2" ry="7" fill="url(#gU3iris)"/>
+        <circle cx="41" cy="60" r="2.4" fill="#4a1533"/>
+        <circle cx="39" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="43" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <ellipse cx="59" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="59" cy="59.5" rx="5.2" ry="7" fill="url(#gU3iris)"/>
+        <circle cx="59" cy="60" r="2.4" fill="#4a1533"/>
+        <circle cx="57" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="61" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <path d="M34.5 54.5Q41 50 47.5 54.5" stroke="#5b2a3f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M52.5 54.5Q59 50 65.5 54.5" stroke="#5b2a3f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <ellipse cx="35" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".55"/>
+        <ellipse cx="65" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".55"/>
+        <circle cx="50.5" cy="64.5" r=".8" fill="#f2b9a0"/>
+        <path d="M46.5 69q3.5 4 7 0" stroke="#d4676f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </g>
+    </symbol>
+
+    <!-- 预设4：蓝色波波头 -->
+    <radialGradient id="gU4bg" cx="50%" cy="35%" r="80%">
+      <stop offset="0" stop-color="#eaf6ff"/><stop offset=".55" stop-color="#b8ddf5"/><stop offset="1" stop-color="#7fbce8"/>
+    </radialGradient>
+    <radialGradient id="gU4iris" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#dbeafe"/><stop offset=".55" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/>
+    </radialGradient>
+    <symbol id="av-u4" viewBox="0 0 100 100">
+      <clipPath id="cU4"><circle cx="50" cy="50" r="50"/></clipPath>
+      <g clip-path="url(#cU4)">
+        <rect width="100" height="100" fill="url(#gU4bg)"/>
+        <circle cx="18" cy="24" r="1.3" fill="#fff" opacity=".9"/>
+        <circle cx="84" cy="30" r="1" fill="#eff6ff" opacity=".85"/>
+        <path d="M50 6C28 6 18 24 18 46c0 12 3 23 6 32h52c3-9 6-20 6-32C82 24 72 6 50 6Z" fill="#5b8def"/>
+        <path d="M25 44c-2 10-2 22 0 32l9-4c-2-9-2-19-1-28Z" fill="#4a7fd4"/>
+        <path d="M75 44c2 10 2 22 0 32l-9-4c2-9 2-19 1-28Z" fill="#4a7fd4"/>
+        <path d="M18 100c2-16 12-24 30-26h4c18 2 28 10 30 26Z" fill="#eef6ff"/>
+        <path d="M36 76c8 7 20 7 28 0" stroke="#d7e9fa" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="54" rx="20.5" ry="22" fill="#ffe9dc"/>
+        <path d="M27 46C27 18 38 10 50 10s23 8 23 36l-5 4-5-14-5 16-5-14-3 15-3-15-5 14-5-16-5 14-5-12Z" fill="#6fa0f5"/>
+        <path d="M42 13c-5 8-8 18-8 30" stroke="#93b8ff" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/>
+        <rect x="58" y="26" width="14" height="5" rx="2.5" fill="#ffd166" transform="rotate(-8 65 28.5)"/>
+        <ellipse cx="41" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="41" cy="59.5" rx="5.2" ry="7" fill="url(#gU4iris)"/>
+        <circle cx="41" cy="60" r="2.4" fill="#16305e"/>
+        <circle cx="39" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="43" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <ellipse cx="59" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="59" cy="59.5" rx="5.2" ry="7" fill="url(#gU4iris)"/>
+        <circle cx="59" cy="60" r="2.4" fill="#16305e"/>
+        <circle cx="57" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="61" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <path d="M34.5 54.5Q41 50 47.5 54.5" stroke="#27406e" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M52.5 54.5Q59 50 65.5 54.5" stroke="#27406e" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <ellipse cx="35" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <ellipse cx="65" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <circle cx="50.5" cy="64.5" r=".8" fill="#f2b9a0"/>
+        <path d="M46.5 69q3.5 4 7 0" stroke="#d4676f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </g>
+    </symbol>
+
+    <!-- 预设5：金色长发 -->
+    <radialGradient id="gU5bg" cx="50%" cy="35%" r="80%">
+      <stop offset="0" stop-color="#fff8e1"/><stop offset=".55" stop-color="#ffe39a"/><stop offset="1" stop-color="#ffc94d"/>
+    </radialGradient>
+    <radialGradient id="gU5iris" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#d1fae5"/><stop offset=".55" stop-color="#10b981"/><stop offset="1" stop-color="#065f46"/>
+    </radialGradient>
+    <symbol id="av-u5" viewBox="0 0 100 100">
+      <clipPath id="cU5"><circle cx="50" cy="50" r="50"/></clipPath>
+      <g clip-path="url(#cU5)">
+        <rect width="100" height="100" fill="url(#gU5bg)"/>
+        <circle cx="18" cy="24" r="1.3" fill="#fff" opacity=".95"/>
+        <circle cx="84" cy="30" r="1" fill="#fff" opacity=".85"/>
+        <path d="M50 6C27 6 17 26 17 48c0 16 4 32 8 50h50c4-18 8-34 8-50C83 26 73 6 50 6Z" fill="#e0a83e"/>
+        <path d="M24 42c-4 18-4 38-2 56l11-5c-3-16-3-34-2-48Z" fill="#d69b32"/>
+        <path d="M76 42c4 18 4 38 2 56l-11-5c3-16 3-34 2-48Z" fill="#d69b32"/>
+        <path d="M18 100c2-16 12-24 30-26h4c18 2 28 10 30 26Z" fill="#fff7e0"/>
+        <path d="M36 76c8 7 20 7 28 0" stroke="#f3e2b0" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="54" rx="20.5" ry="22" fill="#ffe9dc"/>
+        <path d="M27 46C27 18 38 10 50 10s23 8 23 36l-5 4-5-14-5 16-5-14-3 15-3-15-5 14-5-16-5 14-5-12Z" fill="#edb74f"/>
+        <path d="M42 13c-5 8-8 18-8 30" stroke="#ffdf8e" stroke-width="2" fill="none" opacity=".8" stroke-linecap="round"/>
+        <path d="M0-5 1.5-1.6 5-1.5 2.3.9 3.2 4.5 0 2.4-3.2 4.5-2.3.9-5-1.5-1.5-1.6Z" fill="#ffd166" stroke="#f59e0b" stroke-width="1" transform="translate(67 30)"/>
+        <ellipse cx="41" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="41" cy="59.5" rx="5.2" ry="7" fill="url(#gU5iris)"/>
+        <circle cx="41" cy="60" r="2.4" fill="#14352a"/>
+        <circle cx="39" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="43" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <ellipse cx="59" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="59" cy="59.5" rx="5.2" ry="7" fill="url(#gU5iris)"/>
+        <circle cx="59" cy="60" r="2.4" fill="#14352a"/>
+        <circle cx="57" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="61" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <path d="M34.5 54.5Q41 50 47.5 54.5" stroke="#6b4a12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M52.5 54.5Q59 50 65.5 54.5" stroke="#6b4a12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <ellipse cx="35" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <ellipse cx="65" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <circle cx="50.5" cy="64.5" r=".8" fill="#f2b9a0"/>
+        <path d="M46.5 69q3.5 4 7 0" stroke="#d4676f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </g>
+    </symbol>
+
+    <!-- 预设6：紫色猫耳 -->
+    <radialGradient id="gU6bg" cx="50%" cy="35%" r="80%">
+      <stop offset="0" stop-color="#f3edff"/><stop offset=".55" stop-color="#d5c6ff"/><stop offset="1" stop-color="#a78bfa"/>
+    </radialGradient>
+    <radialGradient id="gU6iris" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ede9fe"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/>
+    </radialGradient>
+    <symbol id="av-u6" viewBox="0 0 100 100">
+      <clipPath id="cU6"><circle cx="50" cy="50" r="50"/></clipPath>
+      <g clip-path="url(#cU6)">
+        <rect width="100" height="100" fill="url(#gU6bg)"/>
+        <circle cx="18" cy="26" r="1.3" fill="#fff" opacity=".9"/>
+        <circle cx="84" cy="32" r="1" fill="#fff" opacity=".8"/>
+        <path d="M27 22 31 4 43 14Z" fill="#8b5cf6"/>
+        <path d="M31 20 33 9 40 14Z" fill="#f9a8d4"/>
+        <path d="M73 22 69 4 57 14Z" fill="#8b5cf6"/>
+        <path d="M69 20 67 9 60 14Z" fill="#f9a8d4"/>
+        <path d="M50 6C27 6 17 26 17 48c0 16 3 30 7 44h52c4-14 7-28 7-44C83 26 73 6 50 6Z" fill="#8b5cf6"/>
+        <path d="M24 42c-3 14-3 30-1 44l10-4c-3-14-3-28-2-40Z" fill="#7c4ff0"/>
+        <path d="M76 42c3 14 3 30 1 44l-10-4c3-14 3-28 2-40Z" fill="#7c4ff0"/>
+        <path d="M18 100c2-16 12-24 30-26h4c18 2 28 10 30 26Z" fill="#f5f3ff"/>
+        <path d="M36 76c8 7 20 7 28 0" stroke="#e4ddff" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="54" rx="20.5" ry="22" fill="#ffe9dc"/>
+        <path d="M27 46C27 18 38 10 50 10s23 8 23 36l-5 4-5-14-5 16-5-14-3 15-3-15-5 14-5-16-5 14-5-12Z" fill="#9d75f7"/>
+        <path d="M42 13c-5 8-8 18-8 30" stroke="#c4b1ff" stroke-width="2" fill="none" opacity=".75" stroke-linecap="round"/>
+        <ellipse cx="41" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="41" cy="59.5" rx="5.2" ry="7" fill="url(#gU6iris)"/>
+        <circle cx="41" cy="60" r="2.4" fill="#2e1a5e"/>
+        <circle cx="39" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="43" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <ellipse cx="59" cy="59" rx="6.5" ry="8" fill="#fdfdfd"/>
+        <ellipse cx="59" cy="59.5" rx="5.2" ry="7" fill="url(#gU6iris)"/>
+        <circle cx="59" cy="60" r="2.4" fill="#2e1a5e"/>
+        <circle cx="57" cy="56.5" r="2" fill="#fff" opacity=".95"/>
+        <circle cx="61" cy="61.5" r="1.1" fill="#fff" opacity=".8"/>
+        <path d="M34.5 54.5Q41 50 47.5 54.5" stroke="#3b2f63" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M52.5 54.5Q59 50 65.5 54.5" stroke="#3b2f63" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <ellipse cx="35" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <ellipse cx="65" cy="66" rx="4.5" ry="2.2" fill="#ff9db0" opacity=".5"/>
+        <circle cx="50.5" cy="64.5" r=".8" fill="#f2b9a0"/>
+        <path d="M46.5 69q3.5 4 7 0" stroke="#d4676f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ===== 侧边栏 ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <div class="brand">
+        <span class="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span title="UniverseChat">UniChat</span>
+      </div>
+      <button class="new-chat" id="newChatBtn">＋ 新对话</button>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="searchInput" type="search" autocomplete="off" name="conv-search" data-1p-ignore data-bwignore data-lpignore data-form-type="other" placeholder="搜索对话…">
+      </div>
+    </div>
+    <div class="side-label">对话</div>
+    <div class="conv-list" id="convList"></div>
+    <div class="side-nav">
+      <button class="nav-btn" id="exportBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        导出对话
+      </button>
+      <button class="nav-btn" id="settingsBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        API 设置
+      </button>
+    </div>
+    <div class="side-user" id="sideUser">
+      <span class="mini-ava" id="sideAva"><svg class="ava" viewBox="0 0 100 100"><use href="#av-us"/></svg></span>
+      <span class="uname" id="sideName">我</span>
+      <span class="ustatus">本地存储</span>
+    </div>
+
+    <!-- 点击「我」弹出的菜单 -->
+    <div class="user-menu" id="userMenu" hidden>
+      <button class="um-item" id="umSettings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        API 设置
+      </button>
+      <div class="um-item has-sub" id="umTheme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="10.5" r="1.2" fill="currentColor"/><path d="M8 15c1.2 1.3 2.5 2 4 2s2.8-.7 4-2"/></svg>
+        外观设置
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        <div class="um-sub" id="umThemeSub">
+          <button data-theme="auto">跟随系统<span class="ck">✓</span></button>
+          <button data-theme="light">浅色<span class="ck">✓</span></button>
+          <button data-theme="dark">深色<span class="ck">✓</span></button>
+          <button data-theme="colorful">彩色<span class="ck">✓</span></button>
+        </div>
+      </div>
+      <button class="um-item" id="umExport">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        导出对话
+      </button>
+      <div class="um-sep"></div>
+      <button class="um-foot" id="umProfile">
+        <span class="mini-ava" id="umAva"><svg class="ava" viewBox="0 0 100 100"><use href="#av-us"/></svg></span>
+        <span class="nick" id="umNick">我</span>
+        <span class="hint2">编辑资料</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===== 主区域 ===== -->
+  <main class="main">
+    <header class="topbar">
+      <div class="status-side">
+        <button class="side-toggle" id="sideToggle" title="收起/展开侧边栏（Ctrl+B）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <span class="dot" id="statusDot"></span>
+        <span class="status" id="statusText">未配置</span>
+      </div>
+      <button class="model-pill" id="modelPill" title="打开 API 设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+        <span class="model-name" id="modelBadge">未选择模型</span>
+      </button>
+      <div class="top-actions">
+        <button class="theme-btn" id="themeBtn" title="切换外观主题">
+          <span id="themeIcon"></span>
+          <span id="themeLabel">自动</span>
+        </button>
+        <button class="gear" id="gearBtn" title="API 设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="chat" id="chat">
+      <!-- 欢迎页 -->
+      <div class="empty" id="emptyState">
+        <div class="hero">
+          <div class="hero-ring"></div>
+          <div class="hero-ring2"></div>
+          <div class="hero-avatar"><svg class="ava" viewBox="0 0 100 100"><use href="#av-ai"/></svg></div>
+        </div>
+        <h1>UniverseChat</h1>
+        <p class="sub">连接任意 AI 的 API，与你的 <b>AI 助手娘</b> 一起创造了不起的事物</p>
+        <p class="hint">OpenAI 兼容 · Anthropic · Gemini｜密钥只存在你自己的浏览器里</p>
+        <div class="quick-card">
+          <div class="quick-title">⚡ 快速开始 · 点一个供应商直接配置</div>
+          <div class="quick-chips" id="quickChips"></div>
+          <div class="tips">1. 点击上方供应商或右上角 ⚙ 设置<br>2. 填入 API Key 与模型名，保存<br>3. 底部输入框提问，Enter 发送</div>
+        </div>
+      </div>
+      <div class="chat-inner" id="chatInner" hidden></div>
+    </div>
+
+    <!-- 输入区 -->
+    <div class="input-area">
+      <div class="input-box">
+        <textarea id="input" rows="1" placeholder="给 AI 助手娘发消息…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <div class="composer-bar">
+          <button class="provider-chip" id="providerChip" title="打开 API 设置">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+            <span class="pc-text" id="chipText">点击配置 API</span>
+          </button>
+          <span class="spacer"></span>
+          <button class="send-btn" id="sendBtn" title="发送" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+          </button>
+          <button class="stop-btn" id="stopBtn" title="停止生成" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="status-bar" id="statusBar">所有数据仅保存在本地浏览器，不会上传到任何第三方</div>
+    </div>
+  </main>
+</div>
+
+<!-- ===== 设置弹窗 ===== -->
+<div class="mask" id="settingsMask">
+  <div class="modal">
+    <h2>API 设置</h2>
+    <div class="sub">选择供应商后会自动填好接口地址与模型，也可全部手填任意兼容接口。</div>
+
+    <div class="field">
+      <label>供应商</label>
+      <select id="providerSel"></select>
+    </div>
+    <div class="field">
+      <label>接口格式</label>
+      <select id="formatSel">
+        <option value="openai">OpenAI 兼容（/chat/completions）</option>
+        <option value="anthropic">Anthropic（/v1/messages）</option>
+        <option value="gemini">Google Gemini（:generateContent）</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>API 地址（Base URL）</label>
+      <input id="baseUrl" placeholder="例如 https://api.deepseek.com/v1">
+      <div class="hint">OpenAI 格式下若只填域名会自动补 /v1。本地 Ollama：http://localhost:11434/v1</div>
+    </div>
+    <div class="field">
+      <label>API Key</label>
+      <div class="key-wrap">
+        <input id="apiKey" type="password" placeholder="sk-…（本地接口可留空）">
+        <button class="key-toggle" id="keyToggle" type="button">显示</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>模型名称</label>
+      <input id="model" list="modelList" placeholder="例如 deepseek-chat / gpt-4o / claude-sonnet-4-5">
+      <datalist id="modelList"></datalist>
+    </div>
+    <details class="adv" id="advOpts">
+      <summary>高级选项（可选，普通使用不用管）</summary>
+      <div class="adv-body">
+        <div class="field">
+          <label>系统提示词（给 AI 的人设指令）</label>
+          <textarea id="systemPrompt" placeholder="你是一个乐于助人的 AI 助手。"></textarea>
+          <div class="hint">告诉 AI 该怎么回答，例如「用小学生能听懂的话解释」。留空 = 用默认人设。</div>
+        </div>
+        <div class="field">
+          <div class="row">
+            <div>
+              <label>温度（随机程度）</label>
+              <input id="temperature" type="number" min="0" max="2" step="0.1" placeholder="默认 0.7">
+              <div class="hint">0 = 回答稳定不跑题；2 = 天马行空有创意。留空 = 默认。</div>
+            </div>
+            <div>
+              <label>最大回复长度</label>
+              <input id="maxTokens" type="number" min="0" step="1" placeholder="不限制">
+              <div class="hint">限制一次回答的最长字数，防跑飞。留空 = 不限制。</div>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>附加请求头（JSON，一般用不到）</label>
+          <textarea id="extraHeaders" placeholder='{"X-Custom-Header":"value"}'></textarea>
+          <div class="hint">少数接口要求额外的 Header 才允许访问，没有就留空。</div>
+        </div>
+      </div>
+    </details>
+    <div class="field">
+      <label>跨域网关（解决 Failed to fetch）</label>
+      <input id="gateway" placeholder="留空自动检测；或填 http://127.0.0.1:18924">
+      <div class="hint">在本文件夹运行 <b>node server.js</b> 启动本地网关，网站会自动检测并把所有请求经它转发（支持流式输出）。也可填 one-api / new-api 等网关地址。</div>
+    </div>
+
+    <div class="cors-note">
+      ⚠️ 若发送时报「跨域 / CORS / Failed to fetch」：说明该接口不允许网页直连。
+      推荐：运行 <b>node server.js</b> 启动本地网关（上面留空即可，自动生效）；
+      也可换用支持浏览器直连的服务商，或把自己的网关地址填进上面的「跨域网关」。
+    </div>
+
+    <div id="testResult"></div>
+
+    <div class="modal-actions">
+      <button class="btn-ghost" id="testBtn">测试连接</button>
+      <button class="btn-primary" id="saveBtn">保存并开始</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 个人资料弹窗 ===== -->
+<div class="mask" id="profileMask">
+  <div class="modal" style="max-width:420px">
+    <h2>个人资料</h2>
+    <div class="sub">修改昵称与头像，仅保存在本地浏览器。</div>
+
+    <div class="pf-preview"><span class="pf-ava" id="pfAva"></span></div>
+
+    <div class="field">
+      <label>昵称</label>
+      <input id="pfNick" maxlength="12" placeholder="输入昵称（最多 12 字）">
+    </div>
+    <div class="field">
+      <label>选择头像</label>
+      <div class="ava-grid" id="avaGrid"></div>
+      <div class="hint">「首字母」头像会根据昵称首字自动生成颜色与文字。</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-ghost" id="pfCancel">取消</button>
+      <button class="btn-primary" id="pfSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const trimSlash = u => String(u||'').trim().replace(/\/+$/,'');
+
+/* ================= 供应商预设 ================= */
+const PROVIDERS = {
+  custom:    { name:'自定义 / 其他',        format:'openai',    base:'',            models:[] },
+  openai:    { name:'OpenAI',              format:'openai',    base:'https://api.openai.com/v1', models:['gpt-4o','gpt-4o-mini','gpt-4.1','gpt-4.1-mini','o4-mini'] },
+  mimo:      { name:'小米 MiMo',            format:'openai',    base:'https://api.xiaomimimo.com/v1', models:['mimo-v2.6-pro','mimo-v2.6-flash','mimo-v2.6-pro-ultraspeed'] },
+  deepseek:  { name:'DeepSeek',            format:'openai',    base:'https://api.deepseek.com/v1', models:['deepseek-chat','deepseek-reasoner'] },
+  moonshot:  { name:'Kimi 月之暗面',        format:'openai',    base:'https://api.moonshot.cn/v1', models:['kimi-k2-0711-preview','moonshot-v1-128k','moonshot-v1-32k','moonshot-v1-8k'] },
+  dashscope: { name:'通义千问 DashScope',   format:'openai',    base:'https://dashscope.aliyuncs.com/compatible-mode/v1', models:['qwen-max','qwen-plus','qwen-turbo','qwen3-max','qwen3-coder-plus'] },
+  zhipu:     { name:'智谱 GLM',            format:'openai',    base:'https://open.bigmodel.cn/api/paas/v4', models:['glm-4.6','glm-4-air','glm-4-flash'] },
+  openrouter:{ name:'OpenRouter',          format:'openai',    base:'https://openrouter.ai/api/v1', models:['openai/gpt-4o','anthropic/claude-sonnet-4','deepseek/deepseek-chat','google/gemini-2.5-flash'] },
+  groq:      { name:'Groq',                format:'openai',    base:'https://api.groq.com/openai/v1', models:['llama-3.3-70b-versatile','llama-3.1-8b-instant'] },
+  mistral:   { name:'Mistral',             format:'openai',    base:'https://api.mistral.ai/v1', models:['mistral-large-latest','mistral-small-latest'] },
+  ollama:    { name:'Ollama（本地）',       format:'openai',    base:'http://localhost:11434/v1', models:['qwen2.5','llama3.2','deepseek-r1'] },
+  lmstudio:  { name:'LM Studio（本地）',    format:'openai',    base:'http://localhost:1234/v1', models:['local-model'] },
+  anthropic: { name:'Anthropic Claude',    format:'anthropic', base:'https://api.anthropic.com', models:['claude-sonnet-4-5','claude-haiku-4-5','claude-opus-4-1'] },
+  gemini:    { name:'Google Gemini',       format:'gemini',    base:'https://generativelanguage.googleapis.com/v1beta', models:['gemini-2.5-flash','gemini-2.5-pro','gemini-2.0-flash'] },
+};
+const QUICK_CHIPS = ['deepseek','moonshot','mimo','dashscope','zhipu','openai','openrouter','anthropic','gemini','ollama'];
+
+const DEFAULT_SETTINGS = {
+  provider:'custom', format:'openai', baseUrl:'', apiKey:'', model:'',
+  system:'你是一个乐于助人的 AI 助手。', temperature:'', maxTokens:'', headers:'',
+  theme:'auto', gateway:'',
+  user:{ nickname:'我', avatar:'av-us' }
+};
+
+/* ================= 状态 ================= */
+const state = {
+  settings: Object.assign({}, DEFAULT_SETTINGS, store.get('wl.settings', {})),
+  convs: store.get('wl.convs', []),
+  currentId: store.get('wl.currentId', null),
+  search: '',
+  busy: false,
+  abort: null,
+  renderPending: false,
+  autoGateway: null, // null=未检测 ''=同源网关 'http…'=探测到的网关
+};
+state.settings.user = Object.assign({}, DEFAULT_SETTINGS.user, state.settings.user || {});
+if(!state.convs.length){
+  state.convs.push({ id:uid(), title:'新对话', messages:[] });
+}
+if(!state.convs.some(c => c.id === state.currentId)) state.currentId = state.convs[0].id;
+
+const saveSettings = () => store.set('wl.settings', state.settings);
+const saveConvs = () => { store.set('wl.convs', state.convs); store.set('wl.currentId', state.currentId); };
+const curConv = () => state.convs.find(c => c.id === state.currentId);
+
+/* ================= 主题 ================= */
+const THEME_ORDER = ['auto','light','dark','colorful'];
+const THEME_META = {
+  auto:     { label:'自动',   icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>' },
+  light:    { label:'浅色',   icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>' },
+  dark:     { label:'深色',   icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' },
+  colorful: { label:'彩色',   icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="10.5" r="1.2" fill="currentColor"/><path d="M8 15c1.2 1.3 2.5 2 4 2s2.8-.7 4-2"/></svg>' },
+};
+const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme(){
+  const t = state.settings.theme || 'auto';
+  const eff = t === 'auto' ? (mqDark.matches ? 'dark' : 'light') : t;
+  document.documentElement.dataset.theme = eff;
+  $('themeIcon').innerHTML = THEME_META[t].icon;
+  $('themeLabel').textContent = THEME_META[t].label;
+  // 菜单子选项打勾
+  document.querySelectorAll('#umThemeSub button').forEach(b =>
+    b.classList.toggle('ck-on', b.dataset.theme === t));
+}
+function setTheme(t){
+  if(!THEME_META[t]) return;
+  state.settings.theme = t;
+  saveSettings();
+  applyTheme();
+}
+function cycleTheme(){
+  const cur = state.settings.theme || 'auto';
+  setTheme(THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length]);
+}
+mqDark.addEventListener('change', () => {
+  if((state.settings.theme || 'auto') === 'auto') applyTheme();
+});
+
+/* ================= 轻量 Markdown 渲染 ================= */
+function renderMarkdown(src){
+  src = String(src == null ? '' : src);
+  const blocks = [];
+  src = src.replace(/```([^\n`]*)\n([\s\S]*?)```/g, (m, info, code) => {
+    blocks.push({ lang:info.trim(), code }); return `\n@@CB${blocks.length-1}@@\n`;
+  });
+  src = src.replace(/```([^\n`]*)\n([\s\S]*)$/g, (m, info, code) => {
+    blocks.push({ lang:info.trim(), code }); return `\n@@CB${blocks.length-1}@@\n`;
+  });
+  src = src.replace(/```(\w*)/g, (m, w) => `\n@@RAW@@${w}\n`);
+
+  src = esc(src);
+  const lines = src.split('\n');
+  const out = [];
+  let para = [], listStack = [], quoteBuf = [], tableBuf = [];
+
+  const flushPara = () => { if(para.length){ out.push('<p>' + para.join('<br>') + '</p>'); para = []; } };
+  const flushQuote = () => { if(quoteBuf.length){ out.push('<blockquote>' + quoteBuf.join('<br>') + '</blockquote>'); quoteBuf = []; } };
+  const closeLists = (toDepth = 0) => {
+    while(listStack.length > toDepth) out.push(listStack.pop().ol ? '</ol>' : '</ul>');
+  };
+  const flushTable = () => {
+    if(tableBuf.length < 2){ if(tableBuf.length) para.push(...tableBuf); tableBuf = []; return; }
+    const cells = l => l.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(s => s.trim());
+    const head = cells(tableBuf[0]);
+    const body = tableBuf.slice(2).map(cells);
+    let h = '<table><thead><tr>' + head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>';
+    h += body.map(r => '<tr>' + r.map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('');
+    out.push(h + '</tbody></table>');
+    tableBuf = [];
+  };
+
+  for(const line of lines){
+    let m = line.match(/^@@CB(\d+)@@$/);
+    if(m){
+      flushPara(); flushQuote(); closeLists(); flushTable();
+      const b = blocks[+m[1]];
+      out.push(
+        '<pre><button class="copy" type="button">复制</button>' +
+        (b.lang ? '<span class="lang">' + esc(b.lang) + '</span>' : '') +
+        '<code>' + esc(b.code.replace(/\n$/,'')) + '</code></pre>'
+      );
+      continue;
+    }
+    m = line.match(/^@@RAW@@(\w*)$/);
+    if(m){
+      flushPara(); flushQuote(); closeLists(); flushTable();
+      out.push('<pre><button class="copy" type="button">复制</button><code>```' + m[1] + '</code></pre>');
+      continue;
+    }
+    if(/^\s*\|.*\|\s*$/.test(line)){
+      flushPara(); flushQuote(); closeLists();
+      tableBuf.push(line); continue;
+    } else flushTable();
+
+    if(!line.trim()){ flushPara(); flushQuote(); closeLists(); continue; }
+
+    if(/^&gt;\s?/.test(line)){
+      flushPara(); closeLists();
+      quoteBuf.push(line.replace(/^&gt;\s?/, '')); continue;
+    }
+    flushQuote();
+
+    if(/^\s*([-*_])\1{2,}\s*$/.test(line)){ flushPara(); closeLists(); out.push('<hr>'); continue; }
+
+    m = line.match(/^(#{1,6})\s+(.*)$/);
+    if(m){ flushPara(); closeLists(); const lv = m[1].length; out.push(`<h${lv}>${inline(m[2])}</h${lv}>`); continue; }
+
+    m = line.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+    if(m){
+      flushPara();
+      const indent = Math.floor(m[1].replace(/\t/g,'  ').length / 2);
+      const ol = /\d/.test(m[2]);
+      while(listStack.length > indent + 1) out.push(listStack.pop().ol ? '</ol>' : '</ul>');
+      if(listStack.length === indent + 1){
+        const top = listStack[listStack.length-1];
+        if(top.ol !== ol){ out.push(top.ol ? '</ol>' : '</ul>'); listStack.pop(); }
+      }
+      while(listStack.length < indent + 1){
+        listStack.push({ ol }); out.push(ol ? '<ol>' : '<ul>');
+      }
+      out.push('<li>' + inline(m[3]) + '</li>');
+      continue;
+    }
+    closeLists();
+
+    para.push(inline(line));
+  }
+  flushPara(); flushQuote(); closeLists(); flushTable();
+
+  function inline(text){
+    const codes = [];
+    text = text.replace(/`([^`\n]+)`/g, (m2, c) => { codes.push(c); return `\u0000I${codes.length-1}\u0000`; });
+    text = text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
+    text = text.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+    text = text.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+    text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    text = text.replace(/\u0000I(\d+)\u0000/g, (m2, i) => '<code>' + codes[+i] + '</code>');
+    return text;
+  }
+  return out.join('\n');
+}
+
+/* ================= 请求构造 ================= */
+function normalizeBase(format, base){
+  let u = trimSlash(base);
+  if(format === 'openai' && u){
+    try{
+      const url = new URL(u);
+      if(!url.pathname || url.pathname === '/') u = u + '/v1';
+    }catch(e){}
+  }
+  return u;
+}
+
+/* ================= 跨域网关 ================= */
+// 规则：settings.gateway 非空 → 用它；否则用自动检测结果；都没有 → 直连
+function gatewayBase(settings){
+  const s = settings || state.settings;
+  const manual = String(s.gateway || '').trim().replace(/\/+$/, '');
+  if(manual) return manual;
+  return state.autoGateway; // null 表示未检测到（直连）
+}
+function viaGateway(url, settings){
+  const gw = gatewayBase(settings);
+  if(gw === null || gw === undefined) return url; // 未检测到/未配置 → 直连
+  return (gw || '') + '/proxy?url=' + encodeURIComponent(url);
+}
+async function detectGateway(){
+  const manual = String(state.settings.gateway || '').trim();
+  if(manual){ state.autoGateway = null; return; }
+  const candidates = [];
+  if(location.protocol.startsWith('http')) candidates.push(''); // 同源（页面由 server.js 托管）
+  candidates.push('http://127.0.0.1:18924'); // 本地网关默认地址
+  for(const base of candidates){
+    try{
+      const r = await fetch(base + '/__gateway', { method:'GET' });
+      if(!r.ok) continue;
+      const j = await r.json();
+      if(j && j.ok){ state.autoGateway = base; updateTopbar(); return; }
+    }catch(e){ /* 该候选不可用 */ }
+  }
+  state.autoGateway = null;
+  updateTopbar();
+}
+function gatewayTip(){
+  const gw = gatewayBase();
+  return (gw !== null && gw !== undefined)
+    ? '本地网关已启用，但无法连接。请确认已运行 node server.js。'
+    : '跨域被拒（CORS）。推荐：在本文件夹运行 node server.js 启动本地网关后重试（设置里网关留空即可）；或换支持浏览器直连的服务商。';
+}
+
+function buildRequest(settings, messages, stream){
+  const format = settings.format;
+  let headers = { 'Content-Type':'application/json' };
+  try{
+    const extra = JSON.parse(settings.headers || '{}');
+    if(extra && typeof extra === 'object') Object.assign(headers, extra);
+  }catch(e){ throw new Error('附加请求头不是合法的 JSON'); }
+
+  const sysMsg = messages.find(m => m.role === 'system');
+  const nonSys = messages.filter(m => m.role !== 'system');
+  const temp = settings.temperature === '' || settings.temperature == null ? null : Number(settings.temperature);
+  const maxTok = Number(settings.maxTokens || 0);
+  let url, body;
+
+  if(format === 'anthropic'){
+    headers['x-api-key'] = settings.apiKey || '';
+    headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    url = normalizeBase(format, settings.baseUrl) + '/v1/messages';
+    body = {
+      model: settings.model,
+      max_tokens: maxTok > 0 ? maxTok : 4096,
+      messages: nonSys.map(m => ({ role:m.role, content:m.content })),
+      stream
+    };
+    if(sysMsg && sysMsg.content) body.system = sysMsg.content;
+    if(temp !== null) body.temperature = temp;
+  } else if(format === 'gemini'){
+    headers['x-goog-api-key'] = settings.apiKey || '';
+    const method = stream ? ':streamGenerateContent?alt=sse' : ':generateContent';
+    url = normalizeBase(format, settings.baseUrl) + '/models/' + encodeURIComponent(settings.model) + method;
+    body = { contents: nonSys.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts:[{ text:m.content }] })) };
+    if(sysMsg && sysMsg.content) body.system_instruction = { parts:[{ text:sysMsg.content }] };
+    const gen = {};
+    if(temp !== null) gen.temperature = temp;
+    if(maxTok > 0) gen.maxOutputTokens = maxTok;
+    if(Object.keys(gen).length) body.generationConfig = gen;
+  } else {
+    if(settings.apiKey) headers['Authorization'] = 'Bearer ' + settings.apiKey;
+    // MiMo 官方 curl 示例用 api-key 头（同时兼容 Bearer），两个都发最稳
+    if(settings.provider === 'mimo' && settings.apiKey) headers['api-key'] = settings.apiKey;
+    url = normalizeBase(format, settings.baseUrl) + '/chat/completions';
+    body = { model: settings.model, messages, stream };
+    if(temp !== null) body.temperature = temp;
+    if(maxTok > 0) body.max_tokens = maxTok;
+  }
+  return { url: viaGateway(url, settings), headers, body };
+}
+
+function extractText(json, format){
+  try{
+    if(format === 'anthropic'){
+      return (json.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    }
+    if(format === 'gemini'){
+      const arr = Array.isArray(json) ? json : [json];
+      return arr.map(j => (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')).join('');
+    }
+    return json.choices?.[0]?.message?.content || '';
+  }catch(e){ return ''; }
+}
+
+async function doStream(req, format, onText, onReasoning, signal){
+  let res;
+  try{
+    res = await fetch(req.url, { method:'POST', headers:req.headers, body:JSON.stringify(req.body), signal });
+  }catch(e){
+    if(/Failed to fetch|NetworkError|load failed/i.test(e.message || '')) throw new Error(gatewayTip());
+    throw e;
+  }
+  if(!res.ok){
+    let msg = '';
+    try{
+      const j = await res.json();
+      msg = j.error?.message || j.error?.status || j.message || JSON.stringify(j);
+    }catch(e){ try{ msg = await res.text(); }catch(e2){} }
+    throw new Error(`接口返回 ${res.status}：${(msg || '未知错误').slice(0, 600)}`);
+  }
+  const ct = res.headers.get('content-type') || '';
+  if(!ct.includes('event-stream')){
+    const j = await res.json();
+    const t = extractText(j, format);
+    if(t) onText(t);
+    else throw new Error('接口返回了无法识别的数据：' + JSON.stringify(j).slice(0, 300));
+    return;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  while(true){
+    const { done, value } = await reader.read();
+    if(done) break;
+    buf += decoder.decode(value, { stream:true });
+    const lines = buf.split('\n');
+    buf = lines.pop();
+    for(const raw of lines){
+      const line = raw.trim();
+      if(!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if(!data || data === '[DONE]') continue;
+      let j;
+      try{ j = JSON.parse(data); }catch(e){ continue; }
+
+      if(format === 'anthropic'){
+        if(j.type === 'error') throw new Error(j.error?.message || 'Anthropic 返回错误');
+        if(j.type === 'content_block_delta'){
+          if(j.delta?.type === 'text_delta') onText(j.delta.text);
+          else if(j.delta?.type === 'thinking_delta' && j.delta.thinking) onReasoning(j.delta.thinking);
+        }
+      } else if(format === 'gemini'){
+        const arr = Array.isArray(j) ? j : [j];
+        for(const it of arr){
+          if(it.error) throw new Error(it.error.message || 'Gemini 返回错误');
+          const parts = it.candidates?.[0]?.content?.parts || [];
+          for(const p of parts){
+            if(!p.text) continue;
+            if(p.thought) onReasoning(p.text); else onText(p.text);
+          }
+        }
+      } else {
+        if(j.error) throw new Error(j.error.message || '接口返回错误');
+        const d = j.choices?.[0]?.delta || {};
+        if(d.content) onText(d.content);
+        if(d.reasoning_content) onReasoning(d.reasoning_content);
+        const jr = j.choices?.[0]?.message;
+        if(jr?.reasoning_content) onReasoning(jr.reasoning_content);
+      }
+    }
+  }
+}
+
+/* ================= 渲染 ================= */
+function renderConvList(){
+  const box = $('convList');
+  const kw = state.search.trim().toLowerCase();
+  const list = state.convs.filter(c => !kw || c.title.toLowerCase().includes(kw));
+  if(!list.length){
+    box.innerHTML = `<div style="font-size:12.5px;color:var(--dim);padding:10px 12px">${kw ? '没有匹配的对话' : '暂无对话'}</div>`;
+    return;
+  }
+  box.innerHTML = list.map(c =>
+    `<div class="conv-item${c.id === state.currentId ? ' active' : ''}" data-id="${c.id}" title="${esc(c.title)}">
+       <span class="title">${esc(c.title)}</span>
+       <button class="del" data-del="${c.id}" title="删除">×</button>
+     </div>`
+  ).join('');
+}
+
+const AV_AI = '<svg class="ava" viewBox="0 0 100 100"><use href="#av-ai"/></svg>';
+
+/* ---------- 用户头像（预设 + 首字母自动生成） ---------- */
+const USER_AVATARS = [
+  { id:'av-us', name:'棕发双马尾' },
+  { id:'av-u2', name:'黑长直' },
+  { id:'av-u3', name:'粉色卷发' },
+  { id:'av-u4', name:'蓝色波波头' },
+  { id:'av-u5', name:'金色长发' },
+  { id:'av-u6', name:'紫色猫耳' },
+  { id:'letter', name:'首字母' },
+];
+function letterAvatar(name){
+  const s = String(name || '我').trim();
+  const ch = Array.from(s)[0] || '我';
+  const code = ch.codePointAt(0);
+  const hue = (code * 47) % 360;           // 由字符码推导稳定色相
+  const hue2 = (hue + 40) % 360;
+  const id = 'la' + code;
+  return `<svg class="ava" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="hsl(${hue} 70% 62%)"/>
+      <stop offset="1" stop-color="hsl(${hue2} 72% 45%)"/>
+    </linearGradient></defs>
+    <rect width="100" height="100" fill="url(#${id})"/>
+    <text x="50" y="50" text-anchor="middle" dominant-baseline="central"
+      font-size="46" font-weight="700" fill="#fff"
+      font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif">${esc(ch)}</text>
+  </svg>`;
+}
+function userAvaHTML(){
+  const u = state.settings.user;
+  if(u.avatar === 'letter') return letterAvatar(u.nickname);
+  const ok = USER_AVATARS.some(a => a.id === u.avatar);
+  return `<svg class="ava" viewBox="0 0 100 100"><use href="#${ok ? u.avatar : 'av-us'}"/></svg>`;
+}
+function syncUserUI(){
+  const u = state.settings.user;
+  $('sideName').textContent = u.nickname || '我';
+  $('sideAva').innerHTML = userAvaHTML();
+  $('umNick').textContent = u.nickname || '我';
+  $('umAva').innerHTML = userAvaHTML();
+}
+
+function scheduleRender(){
+  if(state.renderPending) return;
+  state.renderPending = true;
+  requestAnimationFrame(() => { state.renderPending = false; renderChat(); });
+}
+
+function renderChat(){
+  const conv = curConv();
+  const chat = $('chat');
+  const hasMsg = conv && conv.messages.length > 0;
+  $('emptyState').hidden = hasMsg;
+  $('chatInner').hidden = !hasMsg;
+  if(!hasMsg){ $('chatInner').innerHTML = ''; return; }
+
+  const nearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
+
+  $('chatInner').innerHTML = conv.messages.map((m, i) => {
+    const isUser = m.role === 'user';
+    let inner;
+    if(isUser){
+      inner = esc(m.content);
+    } else {
+      let html = '';
+      if(m.reasoning){
+        html += `<details class="reasoning"><summary>思考过程</summary>${esc(m.reasoning)}</details>`;
+      }
+      if(m.content){
+        html += `<div class="md${m.streaming ? ' cursor-blink' : ''}">${renderMarkdown(m.content)}</div>`;
+      } else if(m.streaming){
+        html += `<div class="md cursor-blink" style="color:var(--dim)">思考中…</div>`;
+      }
+      if(m.error) html = `<div class="md">${esc(m.content)}</div>`;
+      inner = html;
+    }
+    return `<div class="msg ${isUser ? 'user' : 'assistant'}">
+      <div class="avatar">${isUser ? userAvaHTML() : AV_AI}</div>
+      <div class="body">
+        <div class="who">${isUser ? esc(state.settings.user.nickname || '我') : 'AI 助手娘'}</div>
+        <div class="bubble${m.error ? ' err' : ''}">${inner}</div>
+        ${!isUser && !m.streaming && m.content && !m.error ? `<div class="actions"><button class="act-btn" data-copy="${i}">复制</button></div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  $('chatInner').querySelectorAll('pre .copy').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const code = btn.parentElement.querySelector('code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        btn.textContent = '已复制'; setTimeout(() => btn.textContent = '复制', 1200);
+      });
+    });
+  });
+
+  if(nearBottom || state.busy) chat.scrollTop = chat.scrollHeight;
+}
+
+function updateTopbar(){
+  const s = state.settings;
+  const badge = $('modelBadge');
+  const dot = $('statusDot'), txt = $('statusText');
+  const configured = s.baseUrl && s.model;
+  const gw = gatewayBase();
+  const gwNote = gw === null ? '' : ' · 经网关';
+  if(configured){
+    badge.textContent = s.model;
+    badge.title = s.baseUrl;
+    txt.textContent = (PROVIDERS[s.provider]?.name || '自定义') + ' · 已配置' + gwNote;
+    dot.className = 'dot ok';
+    $('chipText').textContent = (PROVIDERS[s.provider]?.name || '自定义') + ' · ' + s.model;
+    $('statusBar').textContent = s.baseUrl + (gw === null ? '' : gw ? ' · 网关：' + gw : ' · 网关：同源 /proxy');
+  } else {
+    badge.textContent = '未选择模型';
+    badge.title = '';
+    txt.textContent = '未配置';
+    dot.className = 'dot';
+    $('chipText').textContent = '点击配置 API';
+    $('statusBar').textContent = '所有数据仅保存在本地浏览器，不会上传到任何第三方';
+  }
+}
+
+function renderQuickChips(){
+  $('quickChips').innerHTML = QUICK_CHIPS.map(k =>
+    `<button class="chip" data-prov="${k}">${PROVIDERS[k].name}</button>`
+  ).join('');
+}
+
+/* ================= 对话逻辑 ================= */
+function newConversation(){
+  state.convs.unshift({ id:uid(), title:'新对话', messages:[] });
+  state.currentId = state.convs[0].id;
+  state.search = ''; $('searchInput').value = '';
+  saveConvs(); renderConvList(); renderChat();
+  $('input').focus();
+}
+
+function deleteConversation(id){
+  const c = state.convs.find(x => x.id === id);
+  if(!c) return;
+  if(c.messages.length && !confirm('确定删除这个对话吗？')) return;
+  state.convs = state.convs.filter(x => x.id !== id);
+  if(!state.convs.length) state.convs.push({ id:uid(), title:'新对话', messages:[] });
+  if(state.currentId === id) state.currentId = state.convs[0].id;
+  saveConvs(); renderConvList(); renderChat();
+}
+
+async function sendMessage(){
+  if(state.busy) return;
+  const input = $('input');
+  const text = input.value.trim();
+  if(!text) return;
+  const s = state.settings;
+  if(!s.baseUrl || !s.model){ openSettings('请先填写 API 地址和模型'); return; }
+
+  input.value = ''; autoGrow();
+  const conv = curConv();
+  conv.messages.push({ role:'user', content:text });
+  if(conv.title === '新对话') conv.title = text.replace(/\s+/g,' ').slice(0, 24) || '新对话';
+  const asst = { role:'assistant', content:'', reasoning:'', streaming:true };
+  conv.messages.push(asst);
+  saveConvs(); renderConvList(); renderChat();
+
+  state.busy = true; updateButtons();
+  $('statusDot').className = 'dot'; $('statusText').textContent = '生成中…';
+
+  const history = [];
+  if(s.system) history.push({ role:'system', content:s.system });
+  for(const m of conv.messages){
+    if(m === asst) break;
+    history.push({ role:m.role, content:m.content });
+  }
+
+  let req;
+  try{ req = buildRequest(s, history, true); }
+  catch(e){ asst.streaming = false; asst.error = true; asst.content = '⚠️ ' + e.message; finish(); return; }
+
+  state.abort = new AbortController();
+  try{
+    await doStream(req, s.format,
+      t => { asst.content += t; scheduleRender(); },
+      t => { asst.reasoning = (asst.reasoning || '') + t; scheduleRender(); },
+      state.abort.signal);
+    if(!asst.content && !asst.reasoning) asst.content = '（模型返回了空内容）';
+    else if(!asst.content && asst.reasoning){ asst.content = '（仅有思考过程，无正文回复）'; }
+    setStatus('ok', '就绪');
+  }catch(e){
+    if(e.name === 'AbortError'){
+      if(!asst.content) asst.content = '（已停止）';
+      setStatus('', '已停止');
+    } else {
+      asst.error = true;
+      asst.content = '⚠️ ' + e.message;
+      setStatus('err', '出错');
+    }
+  }finally{
+    asst.streaming = false;
+    finish();
+  }
+
+  function finish(){
+    state.busy = false; state.abort = null;
+    saveConvs(); renderConvList(); renderChat(); updateButtons();
+  }
+}
+
+function setStatus(cls, text){
+  $('statusDot').className = 'dot' + (cls ? ' ' + cls : '');
+  $('statusText').textContent = text;
+}
+
+function stopGeneration(){
+  if(state.abort) state.abort.abort();
+}
+
+function updateButtons(){
+  $('sendBtn').hidden = state.busy;
+  $('stopBtn').hidden = !state.busy;
+  $('sendBtn').disabled = !state.busy && !$('input').value.trim();
+}
+
+function autoGrow(){
+  const el = $('input');
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+  updateButtons();
+}
+
+function exportConv(){
+  const conv = curConv();
+  if(!conv || !conv.messages.length){ alert('当前对话为空'); return; }
+  let md = `# ${conv.title}\n\n导出时间：${new Date().toLocaleString()}\n模型：${state.settings.model || '-'}\n\n`;
+  for(const m of conv.messages){
+    md += `## ${m.role === 'user' ? (state.settings.user.nickname || '我') : 'AI'}\n\n${m.content}\n\n`;
+  }
+  const blob = new Blob([md], { type:'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = conv.title.replace(/[\\/:*?"<>|]/g,'_') + '.md';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/* ================= 设置弹窗 ================= */
+function fillProviderSelect(){
+  $('providerSel').innerHTML = Object.entries(PROVIDERS)
+    .map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
+}
+
+let curFormProv = null; // 设置表单当前对应的供应商（判断是否刚切换过）
+function applyProvider(key){
+  const p = PROVIDERS[key];
+  if(!p) return;
+  // 切换到别的供应商：上一家的 Key 对新接口无效，清掉避免误带（重选同一家不清）
+  if(curFormProv !== null && key !== curFormProv) $('apiKey').value = '';
+  curFormProv = key;
+  $('formatSel').value = p.format;
+  // 自定义没有预设地址 → 清空，避免上一个供应商的地址/模型残留
+  $('baseUrl').value = p.base || '';
+  const dl = $('modelList');
+  dl.innerHTML = p.models.map(m => `<option value="${m}">`).join('');
+  $('model').value = p.models.length ? p.models[0] : '';
+}
+
+function openSettings(note, provider){
+  const s = state.settings;
+  const prov = provider || (s.provider in PROVIDERS ? s.provider : 'custom');
+  $('providerSel').value = prov;
+  applyProvider(prov);
+  if(!provider){
+    // 恢复用户实际保存值
+    $('formatSel').value = s.format;
+    $('baseUrl').value = s.baseUrl;
+    $('model').value = s.model;
+  }
+  // 点快捷芯片切到未配置的供应商时，不把已保存的上一家 Key 带过来
+  $('apiKey').value = (!provider || prov === s.provider) ? s.apiKey : '';
+  $('systemPrompt').value = s.system;
+  $('temperature').value = s.temperature;
+  $('maxTokens').value = s.maxTokens;
+  $('extraHeaders').value = s.headers;
+  $('gateway').value = s.gateway || '';
+  // 高级选项：改过才默认展开，普通用户看到的是收起的简洁面板
+  $('advOpts').open = (s.system !== DEFAULT_SETTINGS.system) || !!s.temperature ||
+                      !!s.maxTokens || !!s.headers;
+  $('testResult').textContent = note || '';
+  $('testResult').className = note ? 'bad' : '';
+  $('settingsMask').classList.add('show');
+  setTimeout(() => $('apiKey').focus(), 60);
+}
+
+function readForm(){
+  return {
+    provider: $('providerSel').value,
+    format: $('formatSel').value,
+    baseUrl: $('baseUrl').value.trim(),
+    apiKey: $('apiKey').value.trim(),
+    model: $('model').value.trim(),
+    system: $('systemPrompt').value,
+    temperature: $('temperature').value,
+    maxTokens: $('maxTokens').value,
+    headers: $('extraHeaders').value.trim(),
+    gateway: $('gateway').value.trim(),
+    user: state.settings.user,
+    theme: state.settings.theme || 'auto',
+  };
+}
+
+async function testConnection(){
+  const btn = $('testBtn'), res = $('testResult');
+  const form = readForm();
+  if(!form.baseUrl || !form.model){
+    res.className = 'bad'; res.textContent = '请先填写 API 地址和模型'; return;
+  }
+  btn.disabled = true; btn.textContent = '测试中…';
+  res.className = ''; res.textContent = '';
+  try{
+    const req = buildRequest(form, [
+      { role:'system', content:form.system },
+      { role:'user', content:'请只回复两个字：正常' }
+    ], false);
+    if(req.body && 'max_tokens' in req.body) req.body.max_tokens = Math.min(req.body.max_tokens || 16, 64) || 16;
+    if(req.body && 'maxOutputTokens' in req.body) req.body.maxOutputTokens = 16;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    const r = await fetch(req.url, { method:'POST', headers:req.headers, body:JSON.stringify(req.body), signal:controller.signal });
+    clearTimeout(timer);
+    if(!r.ok){
+      let m = ''; try{ const j = await r.json(); m = j.error?.message || j.message || JSON.stringify(j); }catch(e){ m = await r.text().catch(() => ''); }
+      throw new Error(`HTTP ${r.status}：${(m || '').slice(0, 300)}`);
+    }
+    const j = await r.json();
+    const text = (extractText(j, form.format) || '').slice(0, 80);
+    res.className = 'ok';
+    res.textContent = '✅ 连接成功！模型回复：' + (text || '（空）');
+  }catch(e){
+    res.className = 'bad';
+    let msg = e.message || String(e);
+    if(/Failed to fetch|NetworkError|load failed/i.test(msg)){
+      msg = gatewayTip() + '原错误：' + msg;
+    }
+    if(e.name === 'AbortError') msg = '超时（30 秒无响应）';
+    res.textContent = '❌ ' + msg;
+  }finally{
+    btn.disabled = false; btn.textContent = '测试连接';
+  }
+}
+
+function saveFromForm(){
+  const form = readForm();
+  if(!form.baseUrl || !form.model){
+    const res = $('testResult'); res.className = 'bad'; res.textContent = '请填写 API 地址和模型'; return;
+  }
+  state.settings = form;
+  saveSettings(); applyTheme(); updateTopbar(); detectGateway();
+  $('settingsMask').classList.remove('show');
+  if(!curConv().messages.length) $('input').focus();
+}
+
+/* ================= 用户菜单 & 个人资料 ================= */
+function closeUserMenu(){ $('userMenu').hidden = true; $('umTheme').classList.remove('open'); }
+function toggleUserMenu(){
+  const m = $('userMenu');
+  m.hidden = !m.hidden;
+  if(!m.hidden) $('umTheme').classList.remove('open');
+}
+
+let pfAvatar = 'av-us'; // 弹窗中待保存的头像
+function renderAvaGrid(){
+  const nick = $('pfNick').value;
+  $('avaGrid').innerHTML = USER_AVATARS.map(a => `
+    <div class="ava-cell${a.id === pfAvatar ? ' sel' : ''}" data-ava="${a.id}">
+      <span class="ava-prev">${a.id === 'letter' ? letterAvatar(nick) : `<svg class="ava" viewBox="0 0 100 100"><use href="#${a.id}"/></svg>`}</span>
+      <span class="ava-name">${a.name}</span>
+    </div>`).join('');
+}
+function updatePfPreview(){
+  const nick = $('pfNick').value;
+  $('pfAva').innerHTML = pfAvatar === 'letter' ? letterAvatar(nick)
+    : `<svg class="ava" viewBox="0 0 100 100"><use href="#${pfAvatar}"/></svg>`;
+}
+function openProfile(){
+  const u = state.settings.user;
+  pfAvatar = u.avatar;
+  $('pfNick').value = u.nickname || '我';
+  renderAvaGrid();
+  updatePfPreview();
+  $('profileMask').classList.add('show');
+  setTimeout(() => $('pfNick').focus(), 60);
+}
+function saveProfile(){
+  const nick = $('pfNick').value.trim().slice(0, 12) || '我';
+  state.settings.user = { nickname: nick, avatar: pfAvatar };
+  saveSettings();
+  $('profileMask').classList.remove('show');
+  syncUserUI();
+  renderChat();
+}
+
+/* ================= 侧边栏收起/展开 ================= */
+const isMobile = () => window.matchMedia('(max-width:760px)').matches;
+function applySideState(collapsed){
+  const app = document.querySelector('.app');
+  if(!app) return;
+  closeUserMenu();
+  if(isMobile()){
+    // 移动端是抽屉，默认关闭，不套用桌面的收起状态
+    app.classList.remove('side-collapsed');
+    $('sidebar').classList.remove('open');
+  } else {
+    $('sidebar').classList.remove('open');
+    app.classList.toggle('side-collapsed', !!collapsed);
+  }
+}
+function toggleSidebar(){
+  if(isMobile()){
+    $('sidebar').classList.toggle('open'); // 移动端抽屉不持久化
+    return;
+  }
+  const collapsed = !document.querySelector('.app').classList.contains('side-collapsed');
+  store.set('wl.sideCollapsed', collapsed);
+  applySideState(collapsed);
+}
+window.matchMedia('(max-width:760px)').addEventListener('change', () => {
+  applySideState(store.get('wl.sideCollapsed', false));
+});
+
+/* ================= 事件绑定 ================= */
+function bind(){
+  $('newChatBtn').addEventListener('click', newConversation);
+  $('sideToggle').addEventListener('click', toggleSidebar);
+
+  // 用户菜单
+  $('sideUser').addEventListener('click', e => { e.stopPropagation(); toggleUserMenu(); });
+  $('userMenu').addEventListener('click', e => e.stopPropagation());
+  $('umSettings').addEventListener('click', () => { closeUserMenu(); openSettings(); });
+  $('umExport').addEventListener('click', () => { closeUserMenu(); exportConv(); });
+  $('umProfile').addEventListener('click', () => { closeUserMenu(); openProfile(); });
+  $('umTheme').addEventListener('click', e => {
+    if(e.target.closest('.um-sub')) return; // 子菜单自己处理
+    $('umTheme').classList.toggle('open');
+  });
+  $('umThemeSub').addEventListener('click', e => {
+    const b = e.target.closest('[data-theme]');
+    if(!b) return;
+    setTheme(b.dataset.theme);
+    closeUserMenu();
+  });
+  document.addEventListener('click', closeUserMenu);
+
+  // 个人资料弹窗
+  $('avaGrid').addEventListener('click', e => {
+    const cell = e.target.closest('[data-ava]');
+    if(!cell) return;
+    pfAvatar = cell.dataset.ava;
+    renderAvaGrid();
+    updatePfPreview();
+  });
+  $('pfNick').addEventListener('input', () => {
+    if(pfAvatar === 'letter'){ renderAvaGrid(); updatePfPreview(); }
+  });
+  $('pfSave').addEventListener('click', saveProfile);
+  $('pfCancel').addEventListener('click', () => $('profileMask').classList.remove('show'));
+  $('profileMask').addEventListener('mousedown', e => { if(e.target === $('profileMask')) $('profileMask').classList.remove('show'); });
+  $('exportBtn').addEventListener('click', exportConv);
+  $('settingsBtn').addEventListener('click', () => openSettings());
+  $('gearBtn').addEventListener('click', () => openSettings());
+  $('modelPill').addEventListener('click', () => openSettings());
+  $('providerChip').addEventListener('click', () => openSettings());
+  $('themeBtn').addEventListener('click', cycleTheme);
+
+  // 搜索框防自动填充兜底：浏览器/扩展塞进来的手机号一律自动清掉，键盘敲的才保留
+  const siEl = $('searchInput');
+  let siTyped = false; // 本次输入是否由键盘触发
+  const siLooksPhone = () => /^[+\d][\d\s\-()]{6,}$/.test(siEl.value.trim());
+  const siAutoClear = () => { siEl.value = ''; state.search = ''; renderConvList(); };
+  siEl.addEventListener('keydown', () => { siTyped = true; });
+  siEl.addEventListener('keyup', () => { siTyped = false; });
+  siEl.addEventListener('input', e => {
+    if(!siTyped && siLooksPhone()){ siAutoClear(); return; }
+    state.search = e.target.value; renderConvList();
+  });
+  // 内置自动填充会触发 CSS 动画（animationstart）
+  siEl.addEventListener('animationstart', e => {
+    if(e.animationName === 'wlSearchAutofill' && !siTyped && siLooksPhone()) siAutoClear();
+  });
+  // 页面刚打开时兜底扫一遍（记录是浏览器自己塞的，此时还没人敲过键盘）
+  window.addEventListener('load', () => setTimeout(() => { if(!siTyped && siLooksPhone()) siAutoClear(); }, 600));
+
+  $('quickChips').addEventListener('click', e => {
+    const chip = e.target.closest('[data-prov]');
+    if(chip) openSettings(undefined, chip.dataset.prov);
+  });
+
+  $('convList').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if(del){ e.stopPropagation(); deleteConversation(del.dataset.del); return; }
+    const item = e.target.closest('.conv-item');
+    if(item){ state.currentId = item.dataset.id; saveConvs(); renderConvList(); renderChat(); }
+  });
+
+  $('chatInner').addEventListener('click', e => {
+    const btn = e.target.closest('[data-copy]');
+    if(!btn) return;
+    const conv = curConv();
+    const m = conv.messages[+btn.dataset.copy];
+    if(m) navigator.clipboard.writeText(m.content).then(() => { btn.textContent = '已复制'; setTimeout(() => btn.textContent = '复制', 1200); });
+  });
+
+  $('sendBtn').addEventListener('click', sendMessage);
+  $('stopBtn').addEventListener('click', stopGeneration);
+  $('input').addEventListener('input', autoGrow);
+  $('input').addEventListener('keydown', e => {
+    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); sendMessage(); }
+  });
+
+  $('providerSel').addEventListener('change', e => applyProvider(e.target.value));
+  $('keyToggle').addEventListener('click', () => {
+    const el = $('apiKey');
+    const show = el.type === 'password';
+    el.type = show ? 'text' : 'password';
+    $('keyToggle').textContent = show ? '隐藏' : '显示';
+  });
+  $('saveBtn').addEventListener('click', saveFromForm);
+  $('testBtn').addEventListener('click', testConnection);
+  $('settingsMask').addEventListener('mousedown', e => { if(e.target === $('settingsMask')) $('settingsMask').classList.remove('show'); });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      $('settingsMask').classList.remove('show');
+      $('profileMask').classList.remove('show');
+      closeUserMenu();
+    }
+    // Ctrl+B（⌘+B）收起/展开侧边栏，与 VS Code 等大众习惯一致
+    if((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'b' || e.key === 'B')){
+      e.preventDefault();
+      toggleSidebar();
+    }
+  });
+}
+
+/* ================= 启动 ================= */
+fillProviderSelect();
+renderQuickChips();
+bind();
+applyTheme();
+applySideState(store.get('wl.sideCollapsed', false));
+detectGateway();
+syncUserUI();
+renderConvList();
+renderChat();
+updateTopbar();
+updateButtons();
+autoGrow();
+</script>
+</body>
+</html>
